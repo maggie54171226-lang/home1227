@@ -1,0 +1,1899 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>房價網 🔍 — 找大桃園房價・智慧看屋評估平台</title>
+    <meta name="description" content="了解大桃園的房價：快速查詢大桃園地區大樓與平房行情，結合 AI 智慧行情分析與個人看屋專案雲端同步。">
+    <meta name="author" content="Tony 老師 - TonyStudio (TONY 楊文澤顧問)">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Inter"', '"Noto Sans TC"', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            900: '#0f172a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 自訂捲軸與基礎過渡效果 */
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            overflow-x: hidden;
+        }
+        .glass-header {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        /* AI 輸出 Markdown 樣式美化 */
+        .ai-prose h3 { font-size: 1.05rem; font-weight: 700; color: #0f172a; margin-top: 1rem; margin-bottom: 0.4rem; }
+        .ai-prose h4 { font-size: 0.95rem; font-weight: 600; color: #1e3a8a; margin-top: 0.75rem; margin-bottom: 0.25rem; }
+        .ai-prose p { margin-bottom: 0.6rem; line-height: 1.65; color: #334155; }
+        .ai-prose ul { list-style-type: disc; padding-left: 1.25rem; margin-bottom: 0.75rem; color: #334155; }
+        .ai-prose li { margin-bottom: 0.3rem; line-height: 1.6; }
+        .ai-prose strong { color: #0f172a; font-weight: 600; }
+        /* 動畫效果 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-blue-100 selection:text-blue-900">
+
+    <!-- =========================================================
+         頂部導覽列 (Header & Navigation)
+    ========================================================== -->
+    <header class="glass-header sticky top-0 z-40 border-b border-slate-200/80 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 gap-3">
+                <!-- 品牌 Logo -->
+                <div class="flex items-center gap-2.5 cursor-pointer" id="brandHomeBtn">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-900 to-blue-700 flex items-center justify-center text-white shadow-md shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 105.25 5.25a7.5 7.5 0 0011.4 11.4z" />
+                        </svg>
+                    </div>
+                    <div class="leading-tight">
+                        <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 flex items-center gap-1">
+                            房價網 <span class="text-base" aria-hidden="true">🔍</span>
+                        </h1>
+                        <p class="text-[11px] sm:text-xs text-slate-500 font-medium hidden sm:block">了解大桃園的房價・大樓與平房智慧評估</p>
+                    </div>
+                </div>
+
+                <!-- 桌面版分頁導覽 -->
+                <nav class="hidden md:flex items-center bg-slate-100/90 p-1 rounded-xl border border-slate-200/60" aria-label="主導覽">
+                    <button data-tab="explorer" class="nav-tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-blue-700 shadow-sm">
+                        行情查詢
+                    </button>
+                    <button data-tab="projects" class="nav-tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+                        看屋專案
+                        <span id="navProjectCount" class="px-1.5 py-0.5 text-xs rounded-full bg-blue-100 text-blue-700 font-bold">0</span>
+                    </button>
+                    <button data-tab="ai-advisor" class="nav-tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+                        <span>✨</span> AI 房市顧問
+                    </button>
+                </nav>
+
+                <!-- 右側雲端同步狀態 -->
+                <div class="flex items-center gap-2">
+                    <button id="syncStatusBtn" type="button" class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100 transition-colors" title="點擊查看連線與帳號資訊">
+                        <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                        <span id="syncStatusText" class="hidden sm:inline">連線初始化中...</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 行動版分頁導覽 -->
+            <div class="flex md:hidden items-center justify-between gap-1 pb-2.5 pt-0.5">
+                <button data-tab="explorer" class="nav-tab-btn flex-1 py-2 px-2 rounded-xl text-xs font-semibold text-center transition-all bg-blue-600 text-white shadow-sm">
+                    行情查詢
+                </button>
+                <button data-tab="projects" class="nav-tab-btn flex-1 py-2 px-2 rounded-xl text-xs font-semibold text-center transition-all bg-slate-100 text-slate-600 flex items-center justify-center gap-1">
+                    看屋專案
+                    <span id="mobileProjectCount" class="px-1.5 py-0.2 text-[10px] rounded-full bg-blue-100 text-blue-700 font-bold">0</span>
+                </button>
+                <button data-tab="ai-advisor" class="nav-tab-btn flex-1 py-2 px-2 rounded-xl text-xs font-semibold text-center transition-all bg-slate-100 text-slate-600">
+                    ✨ AI 顧問
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- =========================================================
+         主要內容區 (Main Content)
+    ========================================================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- *********************************************************
+             VIEW 1: 大桃園房價行情查詢 (Explorer)
+        ********************************************************** -->
+        <section id="view-explorer" class="space-y-6 animate-fade-in">
+
+            <!-- 搜尋與篩選控制面板 -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-6">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 mb-4 border-b border-slate-100">
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-bold text-slate-900">大桃園實價行情探索</h2>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">即時篩選桃園 13 行政區之「大樓」與「平房」參考行情，支援一鍵 AI 區域解析</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="aiAnalyzeFilterBtn" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-sm font-semibold shadow-sm transition-all active:scale-[0.98]">
+                            <span>✨</span> AI 解析目前篩選行情
+                        </button>
+                        <button id="resetFilterBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition-colors">
+                            重設條件
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 篩選表單網格 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5">
+                    <!-- 關鍵字搜尋 -->
+                    <div class="lg:col-span-4">
+                        <label for="searchInput" class="block text-xs font-semibold text-slate-600 mb-1.5">關鍵字（社區、路段、重劃區）</label>
+                        <div class="relative">
+                            <input id="searchInput" type="text" placeholder="例：青埔、藝文特區、草漯、平房..." class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all">
+                            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <!-- 行政區 -->
+                    <div class="lg:col-span-2">
+                        <label for="districtSelect" class="block text-xs font-semibold text-slate-600 mb-1.5">行政區</label>
+                        <select id="districtSelect" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                            <option value="all">全部行政區 (13區)</option>
+                        </select>
+                    </div>
+
+                    <!-- 物件類型 (大樓 / 平房) -->
+                    <div class="lg:col-span-3">
+                        <span class="block text-xs font-semibold text-slate-600 mb-1.5">物件類型（大樓 / 平房）</span>
+                        <div class="grid grid-cols-3 bg-slate-100 p-1 rounded-xl border border-slate-200/70">
+                            <button type="button" data-type="all" class="type-filter-btn py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition-all">全部</button>
+                            <button type="button" data-type="大樓" class="type-filter-btn py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all">🏢 大樓</button>
+                            <button type="button" data-type="平房" class="type-filter-btn py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all">🏡 平房</button>
+                        </div>
+                    </div>
+
+                    <!-- 預算上限與排序 -->
+                    <div class="lg:col-span-3 grid grid-cols-2 gap-2">
+                        <div>
+                            <label for="maxPriceSelect" class="block text-xs font-semibold text-slate-600 mb-1.5">總價上限</label>
+                            <select id="maxPriceSelect" class="w-full px-2.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                                <option value="99999">不限預算</option>
+                                <option value="800">800 萬以下</option>
+                                <option value="1200">1,200 萬以下</option>
+                                <option value="1800">1,800 萬以下</option>
+                                <option value="2500">2,500 萬以下</option>
+                                <option value="3500">3,500 萬以下</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="sortSelect" class="block text-xs font-semibold text-slate-600 mb-1.5">排序方式</label>
+                            <select id="sortSelect" class="w-full px-2.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                                <option value="date-desc">最新登錄</option>
+                                <option value="unit-asc">單價低→高</option>
+                                <option value="unit-desc">單價高→低</option>
+                                <option value="total-asc">總價低→高</option>
+                                <option value="total-desc">總價高→低</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 關鍵數據指標卡片 (KPI Summary) -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+                    <p class="text-xs font-medium text-slate-500">符合條件物件</p>
+                    <p class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1"><span id="kpiCount">0</span> <span class="text-xs font-normal text-slate-500">筆</span></p>
+                    <p id="kpiBreakdown" class="text-[11px] text-slate-500 mt-1">大樓 0 筆・平房 0 筆</p>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+                    <p class="text-xs font-medium text-slate-500">平均成交單價</p>
+                    <p class="text-2xl sm:text-3xl font-bold text-blue-700 mt-1"><span id="kpiAvgUnit">--</span> <span class="text-xs font-normal text-slate-500">萬/坪</span></p>
+                    <p class="text-[11px] text-slate-500 mt-1">依目前篩選結果計算</p>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+                    <p class="text-xs font-medium text-slate-500">🏢 大樓 vs 🏡 平房均價</p>
+                    <div class="flex items-baseline gap-2 mt-1.5">
+                        <span class="text-base sm:text-lg font-bold text-indigo-700" id="kpiBuildingAvg">--</span>
+                        <span class="text-xs text-slate-400">/</span>
+                        <span class="text-base sm:text-lg font-bold text-amber-600" id="kpiBungalowAvg">--</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-1">單位：萬/坪</p>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+                    <p class="text-xs font-medium text-slate-500">總價中位數</p>
+                    <p class="text-2xl sm:text-3xl font-bold text-emerald-700 mt-1"><span id="kpiMedianTotal">--</span> <span class="text-xs font-normal text-slate-500">萬</span></p>
+                    <p class="text-[11px] text-slate-500 mt-1">排除極端值之參考預算</p>
+                </div>
+            </div>
+
+            <!-- 互動式大桃園各行政區均價視覺化圖表 -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-6 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h3 class="text-sm sm:text-base font-bold text-slate-900">大桃園各區平均單價比較（萬/坪）</h3>
+                        <p class="text-xs text-slate-500">點擊長條圖可直接切換篩選該行政區行情</p>
+                    </div>
+                    <div class="flex items-center gap-3 text-xs text-slate-500">
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-blue-600"></span>已選取區域</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-slate-300"></span>其他區域</span>
+                    </div>
+                </div>
+                <div id="districtChartContainer" class="w-full overflow-x-auto pb-2">
+                    <!-- 由 JavaScript 動態繪製響應式長條圖 -->
+                </div>
+            </div>
+
+            <!-- 物件清單卡片網格 -->
+            <div>
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-base font-bold text-slate-900">行情明細清單</h3>
+                    <span id="resultSummaryText" class="text-xs text-slate-500">顯示中...</span>
+                </div>
+                <div id="propertyGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- 動態渲染物件卡片 -->
+                </div>
+                <!-- 空狀態 (Edge Case: 無符合條件物件) -->
+                <div id="emptyPropertyState" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+                    <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3 text-xl">🔎</div>
+                    <h4 class="text-base font-bold text-slate-800">找不到符合條件的房價資料</h4>
+                    <p class="text-sm text-slate-500 mt-1 mb-4">建議放寬總價上限、切換「大樓/平房」類型或清除關鍵字重新查詢。</p>
+                    <button id="emptyResetBtn" type="button" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors">
+                        顯示全部大桃園行情
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- *********************************************************
+             VIEW 2: 個人看屋與評估專案 (Projects & Cloud Sync)
+        ********************************************************** -->
+        <section id="view-projects" class="hidden space-y-6 animate-fade-in">
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-bold text-slate-900">個人看屋與評估專案</h2>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-0.5">建立專屬購屋計畫、收藏候選大樓/平房、記錄看屋評分與筆記，並自動同步至雲端。</p>
+                </div>
+                <button id="openCreateProjectBtn" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-sm transition-all active:scale-[0.98] shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+                    </svg>
+                    建立新看屋專案
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- 左側：專案列表 -->
+                <div class="lg:col-span-4 space-y-3">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 px-1">我的專案列表</h3>
+                    <div id="projectListContainer" class="space-y-2.5">
+                        <!-- 動態渲染專案清單 -->
+                    </div>
+                </div>
+
+                <!-- 右側：選中專案詳情與收藏物件 -->
+                <div class="lg:col-span-8">
+                    <div id="projectDetailContainer" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+                        <!-- 動態渲染專案內容 -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- *********************************************************
+             VIEW 3: AI 房市顧問 (Gemini API 智慧行情分析)
+        ********************************************************** -->
+        <section id="view-ai-advisor" class="hidden space-y-6 animate-fade-in">
+            <div class="bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-950 rounded-2xl p-6 sm:p-8 text-white shadow-md">
+                <div class="max-w-3xl">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-blue-200 text-xs font-semibold mb-3 border border-white/15">
+                        ✨ Gemini AI 驅動・大桃園房產顧問
+                    </span>
+                    <h2 class="text-xl sm:text-2xl font-bold tracking-tight">智慧行情解析與購屋策略助理</h2>
+                    <p class="text-sm text-blue-100/85 mt-2 leading-relaxed">
+                        輸入您想了解的大桃園重劃區、大樓社區或鄉村平房（農舍/透天平房）問題，AI 將結合系統內實價基準與區域發展脈絡，提供客觀的評估與議價方向。
+                    </p>
+                </div>
+
+                <!-- 快速提問標籤 -->
+                <div class="flex flex-wrap gap-2 mt-5">
+                    <button type="button" class="ai-preset-btn px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-medium text-white border border-white/15 transition-colors" data-prompt="請比較桃園青埔特區與藝文特區「大樓」的單價行情、生活機能與未來增值潛力，並給首購族建議。">
+                        青埔 vs 藝文特區大樓比較
+                    </button>
+                    <button type="button" class="ai-preset-btn px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-medium text-white border border-white/15 transition-colors" data-prompt="我想在大桃園（如大溪、龍潭、觀音、新屋）購買「平房」自住退休，請問平房與大樓在貸款成數、土地分區（建地/農地）與修繕成本上有哪些必查重點？">
+                        大桃園平房購屋與貸款須知
+                    </button>
+                    <button type="button" class="ai-preset-btn px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-medium text-white border border-white/15 transition-colors" data-prompt="預算 1200 萬以內，想在桃園找屋齡 15 年內的大樓，推薦哪幾個行政區與生活圈（例如草漯、楊梅、八德、A7）？請分析通勤與機能取捨。">
+                        1200萬內桃園首購區推薦
+                    </button>
+                </div>
+
+                <!-- 提問輸入框 -->
+                <form id="aiAdvisorForm" class="mt-5 flex flex-col sm:flex-row gap-2.5">
+                    <input id="aiAdvisorInput" type="text" required placeholder="請輸入您的大桃園房價或看屋問題..." class="flex-1 px-4 py-3 rounded-xl bg-white text-slate-900 placeholder-slate-400 text-sm focus:ring-2 focus:ring-blue-400 outline-none shadow-sm">
+                    <button id="aiAdvisorSubmitBtn" type="submit" class="px-6 py-3 rounded-xl bg-blue-500 hover:bg-blue-400 text-white font-semibold text-sm shadow-sm transition-all flex items-center justify-center gap-2 shrink-0">
+                        <span>發送分析</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- AI 回覆歷史區 -->
+            <div id="aiConversationContainer" class="space-y-4">
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-6 text-center text-slate-500 text-sm">
+                    點選上方快速提問，或輸入您的購屋條件，立即獲得 AI 智慧行情分析報告。
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- =========================================================
+         頁尾與版權宣告 (Footer & Copyright)
+    ========================================================== -->
+    <footer class="bg-white border-t border-slate-200 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+                <div class="text-center md:text-left space-y-1">
+                    <p class="font-semibold text-slate-700">© 2020 TonyStudio (TONY 楊文澤顧問). All rights reserved.</p>
+                    <p>創作者：Tony 老師 ｜ 專案代號：<span class="font-mono text-slate-600">Taoyuan-PropTech-SingleFile</span></p>
+                </div>
+                <div class="text-center md:text-right text-[11px] text-slate-400 max-w-md leading-relaxed">
+                    本系統內建之大桃園地區大樓與平房行情為參考模擬數據，實際成交價格請以內政部不動產交易實價查詢服務網為準；AI 分析僅供購屋評估輔助，不構成投資建議。
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- =========================================================
+         彈窗元件群 (Modals — 嚴禁使用原生 alert / confirm)
+    ========================================================== -->
+
+    <!-- 1. 物件詳情與房貸試算 Modal -->
+    <div id="propertyDetailModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto animate-fade-in">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/70">
+                <div class="flex items-center gap-2">
+                    <span id="modalPropTypeBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold"></span>
+                    <h3 id="modalPropTitle" class="text-base sm:text-lg font-bold text-slate-900">物件名稱</h3>
+                </div>
+                <button type="button" class="close-modal-btn p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60" data-target="propertyDetailModal">✕</button>
+            </div>
+            <div class="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+                <!-- 物件核心資訊 -->
+                <div class="grid grid-cols-3 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200/60 text-center">
+                    <div>
+                        <p class="text-[11px] text-slate-500">參考總價</p>
+                        <p id="modalPropTotal" class="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">--</p>
+                    </div>
+                    <div class="border-x border-slate-200">
+                        <p class="text-[11px] text-slate-500">平均單價</p>
+                        <p id="modalPropUnit" class="text-lg sm:text-xl font-bold text-blue-700 mt-0.5">--</p>
+                    </div>
+                    <div>
+                        <p class="text-[11px] text-slate-500">建坪 / 權狀</p>
+                        <p id="modalPropArea" class="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">--</p>
+                    </div>
+                </div>
+
+                <div id="modalPropSpecs" class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
+                    <!-- 動態填入規格 -->
+                </div>
+
+                <!-- 互動式房貸試算器 -->
+                <div class="border-t border-slate-200 pt-5">
+                    <h4 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-1.5">
+                        <span>🧮</span> 快速房貸月付金試算
+                    </h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label for="calcLoanRatio" class="block text-xs text-slate-600 mb-1">貸款成數 (%)</label>
+                            <input id="calcLoanRatio" type="number" min="10" max="85" value="80" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                        <div>
+                            <label for="calcYears" class="block text-xs text-slate-600 mb-1">貸款年限 (年)</label>
+                            <select id="calcYears" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                                <option value="20">20 年</option>
+                                <option value="30" selected>30 年</option>
+                                <option value="40">40 年（新青安參考）</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="calcRate" class="block text-xs text-slate-600 mb-1">年利率 (%)</label>
+                            <input id="calcRate" type="number" step="0.05" min="0.5" max="10" value="2.18" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                    </div>
+                    <div class="mt-3 p-4 rounded-xl bg-blue-50/80 border border-blue-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div class="text-xs text-slate-600 space-y-0.5">
+                            <p>自備款預估：<strong id="calcDownPayment" class="text-slate-900">--</strong> 萬</p>
+                            <p>貸款總額：<strong id="calcLoanAmount" class="text-slate-900">--</strong> 萬（本息平均攤還）</p>
+                        </div>
+                        <div class="text-left sm:text-right">
+                            <p class="text-[11px] text-blue-700 font-medium">預估每月還款</p>
+                            <p class="text-xl font-bold text-blue-800">NT$ <span id="calcMonthlyPay">--</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2">
+                <button id="modalAiCheckBtn" type="button" class="px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-sm font-semibold transition-colors">
+                    ✨ AI 單一物件健檢
+                </button>
+                <button id="modalAddToProjectBtn" type="button" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors">
+                    + 加入看屋專案
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. 建立 / 編輯看屋專案 Modal -->
+    <div id="projectFormModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/70">
+                <h3 id="projectModalTitle" class="text-base font-bold text-slate-900">建立新看屋專案</h3>
+                <button type="button" class="close-modal-btn p-2 rounded-lg text-slate-400 hover:text-slate-700" data-target="projectFormModal">✕</button>
+            </div>
+            <form id="projectForm" class="p-6 space-y-4">
+                <input type="hidden" id="editProjectId">
+                <div>
+                    <label for="projectNameInput" class="block text-xs font-semibold text-slate-700 mb-1">專案名稱 <span class="text-rose-500">*</span></label>
+                    <input id="projectNameInput" type="text" required maxlength="40" placeholder="例：2026 青埔首購三房評估、龍潭退休平房計畫" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="projectBudgetInput" class="block text-xs font-semibold text-slate-700 mb-1">目標預算上限（萬元）<span class="text-rose-500">*</span></label>
+                        <input id="projectBudgetInput" type="number" required min="100" max="50000" value="1500" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <div>
+                        <label for="projectTypeInput" class="block text-xs font-semibold text-slate-700 mb-1">偏好物件類型</label>
+                        <select id="projectTypeInput" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                            <option value="不拘">大樓 / 平房皆可</option>
+                            <option value="大樓">大樓優先</option>
+                            <option value="平房">平房優先</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label for="projectDistrictInput" class="block text-xs font-semibold text-slate-700 mb-1">鎖定行政區</label>
+                    <select id="projectDistrictInput" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                        <option value="大桃園全區">大桃園全區</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="projectNotesInput" class="block text-xs font-semibold text-slate-700 mb-1">看屋核心需求與筆記</label>
+                    <textarea id="projectNotesInput" rows="3" maxlength="300" placeholder="例：需平面車位、近機捷或交流道、重視採光與學區..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none resize-none"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" class="close-modal-btn px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium" data-target="projectFormModal">取消</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm">儲存專案</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 3. 加入看屋專案選擇 Modal -->
+    <div id="addToProjectModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/70">
+                <h3 class="text-base font-bold text-slate-900">加入看屋評估專案</h3>
+                <button type="button" class="close-modal-btn p-2 rounded-lg text-slate-400 hover:text-slate-700" data-target="addToProjectModal">✕</button>
+            </div>
+            <div class="p-6 space-y-4">
+                <p class="text-xs text-slate-500">選擇要將 <strong id="addTargetPropName" class="text-slate-900"></strong> 納入哪個看屋專案：</p>
+                <div id="addProjectPickerList" class="space-y-2 max-h-60 overflow-y-auto">
+                    <!-- 動態填入專案選項 -->
+                </div>
+                <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+                    <button id="quickCreateFromPickerBtn" type="button" class="text-xs font-semibold text-blue-600 hover:text-blue-800">+ 建立新專案</button>
+                    <button type="button" class="close-modal-btn px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold" data-target="addToProjectModal">關閉</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. AI 智慧分析結果 Modal -->
+    <div id="aiResultModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-gradient-to-r from-blue-600 to-indigo-600 text-white">
+                <h3 id="aiModalTitle" class="text-base font-bold flex items-center gap-2"><span>✨</span> AI 智慧行情分析報告</h3>
+                <button type="button" class="close-modal-btn p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10" data-target="aiResultModal">✕</button>
+            </div>
+            <div id="aiModalBody" class="p-6 max-h-[70vh] overflow-y-auto ai-prose text-sm">
+                <!-- 動態填入 Loading 或 AI 分析結果 -->
+            </div>
+            <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+                <span class="text-[11px] text-slate-400">Powered by Gemini AI</span>
+                <div class="flex gap-2">
+                    <button id="copyAiResultBtn" type="button" class="px-3.5 py-1.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold">複製分析內容</button>
+                    <button type="button" class="close-modal-btn px-4 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold" data-target="aiResultModal">完成</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. 自訂確認刪除 Modal (取代 confirm) -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 p-6 animate-fade-in">
+            <h3 id="confirmModalTitle" class="text-base font-bold text-slate-900">確認操作</h3>
+            <p id="confirmModalMessage" class="text-sm text-slate-600 mt-2 leading-relaxed"></p>
+            <div class="flex justify-end gap-2 mt-5">
+                <button id="confirmCancelBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium">取消</button>
+                <button id="confirmOkBtn" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">確定刪除</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. 雲端同步與使用者資訊 Modal -->
+    <div id="syncInfoModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 p-6 animate-fade-in">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-base font-bold text-slate-900">雲端同步狀態</h3>
+                <button type="button" class="close-modal-btn p-1.5 rounded-lg text-slate-400 hover:text-slate-700" data-target="syncInfoModal">✕</button>
+            </div>
+            <div class="space-y-3 text-sm text-slate-600">
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
+                    <p class="text-xs text-slate-500">目前連線模式</p>
+                    <p id="syncModalMode" class="font-bold text-slate-900 mt-0.5">--</p>
+                </div>
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
+                    <p class="text-xs text-slate-500">個人同步識別碼 (User ID)</p>
+                    <p id="syncModalUid" class="font-mono text-xs text-slate-800 break-all mt-1">--</p>
+                </div>
+                <p class="text-xs text-slate-500 leading-relaxed">
+                    當雲端資料庫連線正常時，您的「看屋專案」、收藏物件與筆記會自動即時同步；若於本機離線開啟檔案，系統將自動切換為安全展示模式以確保功能正常運作。
+                </p>
+            </div>
+            <div class="mt-5 flex justify-end">
+                <button type="button" class="close-modal-btn px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold" data-target="syncInfoModal">知道了</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast 通知容器 (取代 alert) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+    <!-- =========================================================
+         全端邏輯模組 (Firebase Firestore + Gemini API + UI State)
+    ========================================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        /* =========================================================
+           1. 大桃園 13 行政區與房價基準資料庫 (大樓 & 平房)
+        ========================================================== */
+        const TAOYUAN_DISTRICTS = [
+            '桃園區', '中壢區', '平鎮區', '八德區', '楊梅區',
+            '蘆竹區', '大溪區', '龍潭區', '龜山區', '大園區',
+            '觀音區', '新屋區', '復興區'
+        ];
+
+        // 涵蓋大桃園各行政區之「大樓」與「平房」實價參考資料
+        const PROPERTY_DATASET = [
+            {
+                id: 'ty-001', title: '青埔高鐵・森呼吸景觀三房', district: '中壢區', zone: '青埔特區',
+                type: '大樓', totalPrice: 2180, unitPrice: 52.5, area: 41.5, age: 4,
+                floor: '11F / 15F', layout: '3房2廳2衛', parking: '坡道平面車位', date: '2026-10',
+                tags: ['近高鐵A18', '雙語學區', '高樓層採光']
+            },
+            {
+                id: 'ty-002', title: '藝文特區・中悅名邸次頂樓', district: '桃園區', zone: '藝文特區',
+                type: '大樓', totalPrice: 2890, unitPrice: 55.6, area: 52.0, age: 9,
+                floor: '18F / 19F', layout: '3房2廳2衛', parking: '雙平面車位', date: '2026-11',
+                tags: ['總圖書館旁', '捷運綠線G11', '核心蛋黃區']
+            },
+            {
+                id: 'ty-003', title: '中路特區・向陽公園首排二房', district: '桃園區', zone: '中路特區',
+                type: '大樓', totalPrice: 1460, unitPrice: 46.2, area: 31.6, age: 3,
+                floor: '7F / 15F', layout: '2房2廳1衛', parking: '坡道平面車位', date: '2026-11',
+                tags: ['純住宅區', '近南桃園交流道', '屋齡新']
+            },
+            {
+                id: 'ty-004', title: '大溪埔頂・田園庭院合法平房', district: '大溪區', zone: '埔頂生活圈',
+                type: '平房', totalPrice: 1150, unitPrice: 31.9, area: 36.0, age: 24,
+                floor: '1F / 1F（獨棟）', layout: '3房2廳2衛', parking: '前院雙車位', date: '2026-09',
+                tags: ['大前院可種菜', '無公設比', '退休首選']
+            },
+            {
+                id: 'ty-005', title: '龜山 A7・文青雙語捷運宅', district: '龜山區', zone: 'A7重劃區',
+                type: '大樓', totalPrice: 1580, unitPrice: 45.1, area: 35.0, age: 2,
+                floor: '12F / 21F', layout: '2+1房2廳2衛', parking: '坡道平面車位', date: '2026-11',
+                tags: ['機捷A7站', '雙北通勤', '科技園區旁']
+            },
+            {
+                id: 'ty-006', title: '八德擴大・興仁花園捷運三房', district: '八德區', zone: '八德擴大重劃區',
+                type: '大樓', totalPrice: 1390, unitPrice: 36.6, area: 38.0, age: 6,
+                floor: '9F / 14F', layout: '3房2廳2衛', parking: '坡道平面車位', date: '2026-10',
+                tags: ['捷運綠線G01', '低總價三房', '機能成熟']
+            },
+            {
+                id: 'ty-007', title: '觀音草漯・重劃區全新二房', district: '觀音區', zone: '草漯重劃區',
+                type: '大樓', totalPrice: 860, unitPrice: 28.7, area: 30.0, age: 1,
+                floor: '6F / 10F', layout: '2房2廳1衛', parking: '坡道平面車位', date: '2026-11',
+                tags: ['2字頭親民價', '近觀音工業區', '首購推薦']
+            },
+            {
+                id: 'ty-008', title: '觀音大堀・翻新美式鄉村平房', district: '觀音區', zone: '大堀生活圈',
+                type: '平房', totalPrice: 780, unitPrice: 24.4, area: 32.0, age: 28,
+                floor: '1F / 1F（獨棟）', layout: '3房2廳1衛', parking: '庭院停車', date: '2026-10',
+                tags: ['全室管線翻新', '附獨立花園', '低總價入手']
+            },
+            {
+                id: 'ty-009', title: '南崁台茂・河濱步道景觀大樓', district: '蘆竹區', zone: '下南崁',
+                type: '大樓', totalPrice: 1790, unitPrice: 41.6, area: 43.0, age: 14,
+                floor: '10F / 15F', layout: '3房2廳2衛', parking: '坡道平面車位', date: '2026-09',
+                tags: ['近南崁交流道', '台茂商圈', '高公設維護佳']
+            },
+            {
+                id: 'ty-010', title: '龍潭渴望・松林休閒獨棟平房', district: '龍潭區', zone: '渴望園區周邊',
+                type: '平房', totalPrice: 1320, unitPrice: 33.8, area: 39.0, age: 18,
+                floor: '1F / 1F（獨棟）', layout: '3房2廳2衛', parking: '獨立車庫', date: '2026-10',
+                tags: ['綠意環境清幽', '近龍潭科學園區', '免爬樓梯']
+            },
+            {
+                id: 'ty-011', title: '大園客運園區・航空城美三房', district: '大園區', zone: '客運園區',
+                type: '大樓', totalPrice: 1180, unitPrice: 31.9, area: 37.0, age: 2,
+                floor: '8F / 15F', layout: '3房2廳2衛', parking: '坡道平面車位', date: '2026-11',
+                tags: ['航空城題材', '近大園交流道', '新成屋']
+            },
+            {
+                id: 'ty-012', title: '平鎮文化國小・學區翻新大樓', district: '平鎮區', zone: '文化商圈',
+                type: '大樓', totalPrice: 1240, unitPrice: 33.5, area: 37.0, age: 16,
+                floor: '5F / 12F', layout: '3房2廳2衛', parking: '坡道平面車位', date: '2026-10',
+                tags: ['明星學區', '近中壢交流道', '採買便利']
+            },
+            {
+                id: 'ty-013', title: '新屋永安・慢活大地坪平房', district: '新屋區', zone: '新屋市區周邊',
+                type: '平房', totalPrice: 690, unitPrice: 22.3, area: 31.0, age: 30,
+                floor: '1F / 1F（獨棟）', layout: '2房2廳1衛', parking: '門前雙車位', date: '2026-08',
+                tags: ['近台66快速道路', '總價700萬內', '地坪方正']
+            },
+            {
+                id: 'ty-014', title: '楊梅埔心・車站步行美二房', district: '楊梅區', zone: '埔心商圈',
+                type: '大樓', totalPrice: 920, unitPrice: 29.7, area: 31.0, age: 7,
+                floor: '7F / 12F', layout: '2房2廳1衛', parking: '機械車位', date: '2026-10',
+                tags: ['步行至埔心站', '幼獅工業區旁', '收租自用皆宜']
+            },
+            {
+                id: 'ty-015', title: '海華特區・SOGO 精品電梯大樓', district: '中壢區', zone: '海華特區',
+                type: '大樓', totalPrice: 1980, unitPrice: 44.0, area: 45.0, age: 15,
+                floor: '14F / 18F', layout: '3房2廳2衛', parking: '坡道平面車位', date: '2026-11',
+                tags: ['SOGO商圈核心', '機捷A21站', '生活機能滿分']
+            },
+            {
+                id: 'ty-016', title: '復興三民・景觀渡假木構平房', district: '復興區', zone: '三民生活圈',
+                type: '平房', totalPrice: 880, unitPrice: 27.5, area: 32.0, age: 15,
+                floor: '1F / 1F（獨棟）', layout: '2房2廳2衛', parking: '專屬庭院車位', date: '2026-09',
+                tags: ['山景第一排', '假日渡假屋', '空氣清新']
+            },
+            {
+                id: 'ty-017', title: '小檜溪重劃區・水岸第一排三房', district: '桃園區', zone: '小檜溪重劃區',
+                type: '大樓', totalPrice: 2250, unitPrice: 51.1, area: 44.0, age: 2,
+                floor: '12F / 15F', layout: '3房2廳2衛', parking: '坡道平面車位', date: '2026-11',
+                tags: ['南崁溪水岸', '萬坪綠地', '知名建商']
+            },
+            {
+                id: 'ty-018', title: '大園內海・合法整建三合院平房', district: '大園區', zone: '內海生活圈',
+                type: '平房', totalPrice: 960, unitPrice: 25.3, area: 38.0, age: 32,
+                floor: '1F / 1F（獨棟）', layout: '4房2廳2衛', parking: '大廣場停4車', date: '2026-10',
+                tags: ['三代同堂', '大地坪好運用', '近西濱快速道路']
+            }
+        ];
+
+        /* =========================================================
+           2. 應用程式全域狀態 (Application State)
+        ========================================================== */
+        const state = {
+            activeTab: 'explorer',
+            filters: {
+                keyword: '',
+                district: 'all',
+                type: 'all', // 'all' | '大樓' | '平房'
+                maxPrice: 99999,
+                sortBy: 'date-desc'
+            },
+            projects: [],
+            selectedProjectId: null,
+            activeProperty: null,
+            pickerTargetPropertyId: null,
+            lastAiRawText: '',
+            // 雲端同步狀態
+            cloud: {
+                connected: false,
+                modeLabel: '初始化中...',
+                userId: null,
+                db: null,
+                appId: typeof __app_id !== 'undefined' ? __app_id : 'taoyuan-proptech-singlefile',
+                unsubscribe: null
+            }
+        };
+
+        /* =========================================================
+           3. 工具函式 (XSS 防護、Toast、Confirm Modal、Markdown 渲染)
+        ========================================================== */
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                warning: 'bg-amber-500 text-white',
+                info: 'bg-slate-900 text-white'
+            };
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center justify-between gap-2 animate-fade-in ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.25s ease';
+                setTimeout(() => toast.remove(), 260);
+            }, 3200);
+        }
+
+        // 自訂確認視窗 (嚴禁原生 confirm)
+        function showConfirmModal(title, message, onConfirm) {
+            const modal = document.getElementById('confirmModal');
+            document.getElementById('confirmModalTitle').textContent = title;
+            document.getElementById('confirmModalMessage').textContent = message;
+            modal.classList.remove('hidden');
+
+            const okBtn = document.getElementById('confirmOkBtn');
+            const cancelBtn = document.getElementById('confirmCancelBtn');
+
+            const cleanup = () => {
+                modal.classList.add('hidden');
+                okBtn.replaceWith(okBtn.cloneNode(true));
+                cancelBtn.replaceWith(cancelBtn.cloneNode(true));
+            };
+
+            document.getElementById('confirmOkBtn').addEventListener('click', () => {
+                cleanup();
+                onConfirm();
+            }, { once: true });
+
+            document.getElementById('confirmCancelBtn').addEventListener('click', cleanup, { once: true });
+        }
+
+        // 安全簡易 Markdown 轉 HTML (供 Gemini 回覆渲染)
+        function renderSafeMarkdown(mdText) {
+            if (!mdText) return '';
+            const escaped = escapeHtml(mdText);
+            const lines = escaped.split('\n');
+            let html = '';
+            let inList = false;
+
+            for (const rawLine of lines) {
+                const line = rawLine.trim();
+                if (!line) {
+                    if (inList) { html += '</ul>'; inList = false; }
+                    continue;
+                }
+                const formatInline = (s) => s
+                    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+                    .replace(/`(.+?)`/g, '<code class="px-1.5 py-0.5 rounded bg-slate-100 text-blue-700 text-xs">$1</code>');
+
+                if (line.startsWith('### ')) {
+                    if (inList) { html += '</ul>'; inList = false; }
+                    html += `<h4>${formatInline(line.slice(4))}</h4>`;
+                } else if (line.startsWith('## ')) {
+                    if (inList) { html += '</ul>'; inList = false; }
+                    html += `<h3>${formatInline(line.slice(3))}</h3>`;
+                } else if (line.startsWith('# ')) {
+                    if (inList) { html += '</ul>'; inList = false; }
+                    html += `<h3>${formatInline(line.slice(2))}</h3>`;
+                } else if (line.startsWith('- ') || line.startsWith('* ') || /^\d+\.\s/.test(line)) {
+                    if (!inList) { html += '<ul>'; inList = true; }
+                    const content = line.replace(/^(-|\*|\d+\.)\s+/, '');
+                    html += `<li>${formatInline(content)}</li>`;
+                } else {
+                    if (inList) { html += '</ul>'; inList = false; }
+                    html += `<p>${formatInline(line)}</p>`;
+                }
+            }
+            if (inList) html += '</ul>';
+            return html;
+        }
+
+        // 複製文字至剪貼簿 (相容 iFrame 環境)
+        function copyTextToClipboard(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('已複製分析內容至剪貼簿', 'success');
+            } catch (e) {
+                showToast('複製失敗，請手動選取複製', 'error');
+            } finally {
+                textarea.remove();
+            }
+        }
+
+        /* =========================================================
+           4. Firebase 雲端同步模組 (嚴格遵循 3 大強制規範 + 離線降級)
+        ========================================================== */
+        function updateSyncStatusUI(mode, isConnected, userId) {
+            const dot = document.getElementById('syncStatusDot');
+            const text = document.getElementById('syncStatusText');
+            const modalMode = document.getElementById('syncModalMode');
+            const modalUid = document.getElementById('syncModalUid');
+
+            state.cloud.connected = isConnected;
+            state.cloud.modeLabel = mode;
+            state.cloud.userId = userId;
+
+            if (isConnected) {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+                text.textContent = '雲端已同步';
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                text.textContent = '本機展示模式';
+            }
+            modalMode.textContent = mode;
+            modalUid.textContent = userId || '未登入（僅本機記憶體保存）';
+        }
+
+        async function initCloudSync() {
+            try {
+                // Edge Case: 檢查環境是否注入 __firebase_config
+                if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+                    throw new Error('NO_FIREBASE_CONFIG');
+                }
+                const firebaseConfig = typeof __firebase_config === 'string'
+                    ? JSON.parse(__firebase_config)
+                    : __firebase_config;
+
+                if (!firebaseConfig || !firebaseConfig.apiKey) {
+                    throw new Error('INVALID_FIREBASE_CONFIG');
+                }
+
+                const app = initializeApp(firebaseConfig);
+                const auth = getAuth(app);
+                const db = getFirestore(app);
+                state.cloud.db = db;
+
+                // RULE 3: 先完成驗證再執行任何 Firestore 查詢
+                let userCredential;
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    userCredential = await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    userCredential = await signInAnonymously(auth);
+                }
+
+                const user = userCredential?.user || auth.currentUser;
+                if (!user) throw new Error('AUTH_FAILED');
+
+                updateSyncStatusUI('雲端即時同步已啟用', true, user.uid);
+
+                // RULE 1 & RULE 2: 嚴格路徑 + 單純 collection 查詢（於記憶體排序）
+                const projectsCol = collection(db, 'artifacts', state.cloud.appId, 'users', user.uid, 'viewing_projects');
+
+                state.cloud.unsubscribe = onSnapshot(
+                    projectsCol,
+                    (snapshot) => {
+                        const loaded = [];
+                        snapshot.forEach((docSnap) => {
+                            const data = docSnap.data();
+                            loaded.push({ id: docSnap.id, ...data });
+                        });
+                        // 在 JS 記憶體中依更新時間降冪排序
+                        loaded.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+                        state.projects = loaded;
+                        if (state.projects.length > 0 && !state.projects.some(p => p.id === state.selectedProjectId)) {
+                            state.selectedProjectId = state.projects[0].id;
+                        } else if (state.projects.length === 0) {
+                            state.selectedProjectId = null;
+                        }
+                        renderProjectsView();
+                        updateProjectBadges();
+                    },
+                    (error) => {
+                        console.error('Firestore snapshot error:', error);
+                        updateSyncStatusUI('雲端連線受限（已切換本機模式）', false, user.uid);
+                        seedDefaultLocalProjectIfEmpty();
+                    }
+                );
+            } catch (err) {
+                // Edge Case: 獨立本機執行或無雲端設定時，自動降級為記憶體展示模式
+                updateSyncStatusUI('本機展示模式（單次階段生效）', false, 'local-session-' + Math.random().toString(36).slice(2, 8));
+                seedDefaultLocalProjectIfEmpty();
+            }
+        }
+
+        function seedDefaultLocalProjectIfEmpty() {
+            if (state.projects.length === 0) {
+                state.projects = [
+                    {
+                        id: 'demo-proj-1',
+                        name: '大桃園首購看屋評估範例',
+                        budget: 1600,
+                        preferredType: '大樓',
+                        targetDistrict: '桃園區',
+                        notes: '鎖定屋齡 10 年內、附平面車位，兼顧交通與生活機能。',
+                        items: [
+                            {
+                                propertyId: 'ty-003',
+                                status: '已預約',
+                                rating: 4,
+                                note: '中路特區環境佳，週末安排現場看採光與棟距。',
+                                addedAt: Date.now() - 86400000
+                            },
+                            {
+                                propertyId: 'ty-007',
+                                status: '待看屋',
+                                rating: 3,
+                                note: '草漯 2 字頭總價負擔輕鬆，確認通勤時間。',
+                                addedAt: Date.now() - 43200000
+                            }
+                        ],
+                        createdAt: Date.now() - 100000,
+                        updatedAt: Date.now()
+                    }
+                ];
+                state.selectedProjectId = state.projects[0].id;
+                renderProjectsView();
+                updateProjectBadges();
+            }
+        }
+
+        async function saveProjectToStore(projectData) {
+            const now = Date.now();
+            const payload = {
+                ...projectData,
+                updatedAt: now,
+                createdAt: projectData.createdAt || now
+            };
+
+            if (state.cloud.connected && state.cloud.db && state.cloud.userId) {
+                try {
+                    const ref = doc(
+                        state.cloud.db,
+                        'artifacts', state.cloud.appId,
+                        'users', state.cloud.userId,
+                        'viewing_projects', payload.id
+                    );
+                    await setDoc(ref, payload);
+                    return true;
+                } catch (err) {
+                    console.error('Save project failed:', err);
+                    showToast('雲端寫入失敗，請稍後再試', 'error');
+                    return false;
+                }
+            } else {
+                // 本機記憶體模式更新
+                const idx = state.projects.findIndex(p => p.id === payload.id);
+                if (idx >= 0) {
+                    state.projects[idx] = payload;
+                } else {
+                    state.projects.unshift(payload);
+                }
+                state.selectedProjectId = payload.id;
+                renderProjectsView();
+                updateProjectBadges();
+                return true;
+            }
+        }
+
+        async function deleteProjectFromStore(projectId) {
+            if (state.cloud.connected && state.cloud.db && state.cloud.userId) {
+                try {
+                    const ref = doc(
+                        state.cloud.db,
+                        'artifacts', state.cloud.appId,
+                        'users', state.cloud.userId,
+                        'viewing_projects', projectId
+                    );
+                    await deleteDoc(ref);
+                    showToast('已刪除看屋專案', 'success');
+                } catch (err) {
+                    console.error('Delete project failed:', err);
+                    showToast('刪除失敗，請稍後再試', 'error');
+                }
+            } else {
+                state.projects = state.projects.filter(p => p.id !== projectId);
+                state.selectedProjectId = state.projects[0]?.id || null;
+                renderProjectsView();
+                updateProjectBadges();
+                showToast('已刪除看屋專案', 'success');
+            }
+        }
+
+        /* =========================================================
+           5. Gemini API 智慧行情分析 (含指數退避重試機制)
+        ========================================================== */
+        async function callGeminiApi(userPrompt, systemPrompt) {
+            const apiKey = ""; // 執行環境自動注入
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userPrompt }] }],
+                systemInstruction: {
+                    parts: [{
+                        text: systemPrompt || "你是一位深耕台灣大桃園地區（桃園、中壢、青埔、藝文、八德、平鎮、楊梅、蘆竹、大溪、龍潭、龜山、大園、觀音、新屋、復興）的資深不動產分析師與看屋顧問。請使用繁體中文，語氣專業客觀且條理分明，善用條列與小標題，針對「大樓」與「平房」的特性給予實用建議。"
+                    }]
+                }
+            };
+
+            const delays = [1000, 2000, 4000];
+            for (let attempt = 0; attempt <= delays.length; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        if ((response.status === 429 || response.status >= 500) && attempt < delays.length) {
+                            await new Promise(res => setTimeout(res, delays[attempt]));
+                            continue;
+                        }
+                        throw new Error(`HTTP_${response.status}`);
+                    }
+
+                    const result = await response.json();
+                    const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!text) throw new Error('EMPTY_AI_RESPONSE');
+                    return text;
+                } catch (err) {
+                    if (attempt < delays.length) {
+                        await new Promise(res => setTimeout(res, delays[attempt]));
+                        continue;
+                    }
+                    throw err;
+                }
+            }
+        }
+
+        async function openAiAnalysisModal(title, prompt) {
+            const modal = document.getElementById('aiResultModal');
+            const titleEl = document.getElementById('aiModalTitle');
+            const bodyEl = document.getElementById('aiModalBody');
+
+            titleEl.innerHTML = `<span>✨</span> ${escapeHtml(title)}`;
+            bodyEl.innerHTML = `
+                <div class="py-10 flex flex-col items-center justify-center text-center space-y-3">
+                    <div class="w-10 h-10 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></div>
+                    <p class="text-sm font-semibold text-slate-700">Gemini AI 正在分析大桃園行情與評估要點...</p>
+                    <p class="text-xs text-slate-400">通常需要 3～6 秒，請稍候</p>
+                </div>
+            `;
+            state.lastAiRawText = '';
+            modal.classList.remove('hidden');
+
+            try {
+                const reply = await callGeminiApi(prompt);
+                state.lastAiRawText = reply;
+                bodyEl.innerHTML = renderSafeMarkdown(reply);
+            } catch (err) {
+                bodyEl.innerHTML = `
+                    <div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm space-y-2">
+                        <p class="font-bold">目前無法連線至 AI 分析服務</p>
+                        <p class="text-xs text-rose-600">可能原因：網路連線異常、請求頻率過高，或目前環境未啟用 API 金鑰。請稍後再試。</p>
+                    </div>
+                `;
+            }
+        }
+
+        /* =========================================================
+           6. 行情篩選、KPI 統計與互動式視覺化圖表
+        ========================================================== */
+        function getFilteredProperties() {
+            const { keyword, district, type, maxPrice, sortBy } = state.filters;
+            const kw = keyword.trim().toLowerCase();
+
+            let list = PROPERTY_DATASET.filter(item => {
+                if (district !== 'all' && item.district !== district) return false;
+                if (type !== 'all' && item.type !== type) return false;
+                if (item.totalPrice > maxPrice) return false;
+                if (kw) {
+                    const haystack = `${item.title} ${item.district} ${item.zone} ${item.type} ${item.tags.join(' ')}`.toLowerCase();
+                    if (!haystack.includes(kw)) return false;
+                }
+                return true;
+            });
+
+            list.sort((a, b) => {
+                switch (sortBy) {
+                    case 'unit-asc': return a.unitPrice - b.unitPrice;
+                    case 'unit-desc': return b.unitPrice - a.unitPrice;
+                    case 'total-asc': return a.totalPrice - b.totalPrice;
+                    case 'total-desc': return b.totalPrice - a.totalPrice;
+                    case 'date-desc':
+                    default:
+                        return b.date.localeCompare(a.date);
+                }
+            });
+            return list;
+        }
+
+        function renderExplorer() {
+            const list = getFilteredProperties();
+
+            // 1. 更新 KPI 統計卡片
+            document.getElementById('kpiCount').textContent = list.length;
+            const buildings = list.filter(i => i.type === '大樓');
+            const bungalows = list.filter(i => i.type === '平房');
+            document.getElementById('kpiBreakdown').textContent = `大樓 ${buildings.length} 筆・平房 ${bungalows.length} 筆`;
+
+            const avg = (arr, key) => arr.length ? (arr.reduce((s, i) => s + i[key], 0) / arr.length).toFixed(1) : '--';
+            document.getElementById('kpiAvgUnit').textContent = avg(list, 'unitPrice');
+            document.getElementById('kpiBuildingAvg').textContent = buildings.length ? avg(buildings, 'unitPrice') : '--';
+            document.getElementById('kpiBungalowAvg').textContent = bungalows.length ? avg(bungalows, 'unitPrice') : '--';
+
+            if (list.length > 0) {
+                const sortedTotals = [...list].map(i => i.totalPrice).sort((a, b) => a - b);
+                const mid = Math.floor(sortedTotals.length / 2);
+                const median = sortedTotals.length % 2 !== 0
+                    ? sortedTotals[mid]
+                    : Math.round((sortedTotals[mid - 1] + sortedTotals[mid]) / 2);
+                document.getElementById('kpiMedianTotal').textContent = median.toLocaleString();
+            } else {
+                document.getElementById('kpiMedianTotal').textContent = '--';
+            }
+
+            // 2. 渲染行政區均價長條圖
+            renderDistrictChart();
+
+            // 3. 渲染物件卡片
+            const grid = document.getElementById('propertyGrid');
+            const emptyState = document.getElementById('emptyPropertyState');
+            document.getElementById('resultSummaryText').textContent = `共 ${list.length} 筆參考行情`;
+
+            if (list.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            grid.innerHTML = list.map(prop => {
+                const isBuilding = prop.type === '大樓';
+                const badgeClass = isBuilding
+                    ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                    : 'bg-amber-50 text-amber-700 border-amber-200';
+                const icon = isBuilding ? '🏢' : '🏡';
+
+                return `
+                <article class="bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md hover:border-blue-300/80 transition-all flex flex-col justify-between overflow-hidden">
+                    <div class="p-5">
+                        <div class="flex items-center justify-between gap-2 mb-2.5">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border ${badgeClass}">
+                                ${icon} ${escapeHtml(prop.type)}
+                            </span>
+                            <span class="text-xs font-medium text-slate-500">${escapeHtml(prop.district)}・${escapeHtml(prop.zone)}</span>
+                        </div>
+                        <h4 class="text-base font-bold text-slate-900 leading-snug mb-3">${escapeHtml(prop.title)}</h4>
+
+                        <!-- 價格重點區 -->
+                        <div class="flex items-end justify-between bg-slate-50 rounded-xl p-3 border border-slate-100 mb-3">
+                            <div>
+                                <p class="text-[11px] text-slate-500">參考總價</p>
+                                <p class="text-xl font-bold text-slate-900">${prop.totalPrice.toLocaleString()} <span class="text-xs font-normal text-slate-500">萬</span></p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-[11px] text-slate-500">單價</p>
+                                <p class="text-base font-bold text-blue-700">${prop.unitPrice} <span class="text-xs font-normal text-slate-500">萬/坪</span></p>
+                            </div>
+                        </div>
+
+                        <!-- 規格摘要 -->
+                        <div class="grid grid-cols-3 gap-2 text-xs text-slate-600 mb-3">
+                            <div class="bg-white border border-slate-100 rounded-lg px-2 py-1.5 text-center">
+                                <span class="block text-[10px] text-slate-400">坪數</span>
+                                <strong class="text-slate-800">${prop.area} 坪</strong>
+                            </div>
+                            <div class="bg-white border border-slate-100 rounded-lg px-2 py-1.5 text-center">
+                                <span class="block text-[10px] text-slate-400">屋齡</span>
+                                <strong class="text-slate-800">${prop.age} 年</strong>
+                            </div>
+                            <div class="bg-white border border-slate-100 rounded-lg px-2 py-1.5 text-center">
+                                <span class="block text-[10px] text-slate-400">格局</span>
+                                <strong class="text-slate-800 truncate block">${escapeHtml(prop.layout)}</strong>
+                            </div>
+                        </div>
+
+                        <!-- 特色標籤 -->
+                        <div class="flex flex-wrap gap-1.5">
+                            ${prop.tags.map(t => `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-medium">#${escapeHtml(t)}</span>`).join('')}
+                        </div>
+                    </div>
+
+                    <!-- 卡片操作列 -->
+                    <div class="px-4 py-3 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <button type="button" data-action="detail" data-id="${prop.id}" class="prop-action-btn flex-1 py-2 px-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-colors">
+                            詳情 / 試算
+                        </button>
+                        <button type="button" data-action="ai-check" data-id="${prop.id}" class="prop-action-btn py-2 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition-colors">
+                            ✨ 健檢
+                        </button>
+                        <button type="button" data-action="add-project" data-id="${prop.id}" class="prop-action-btn py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors">
+                            + 專案
+                        </button>
+                    </div>
+                </article>`;
+            }).join('');
+        }
+
+        function renderDistrictChart() {
+            const container = document.getElementById('districtChartContainer');
+            const typeFilter = state.filters.type;
+
+            const stats = TAOYUAN_DISTRICTS.map(dist => {
+                const items = PROPERTY_DATASET.filter(p => p.district === dist && (typeFilter === 'all' || p.type === typeFilter));
+                const avg = items.length ? Number((items.reduce((s, i) => s + i.unitPrice, 0) / items.length).toFixed(1)) : 0;
+                return { district: dist, avg, count: items.length };
+            }).filter(s => s.count > 0);
+
+            if (stats.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">此類型暫無區域統計資料</p>`;
+                return;
+            }
+
+            const maxAvg = Math.max(...stats.map(s => s.avg), 1);
+
+            container.innerHTML = `
+                <div class="flex items-end gap-2 sm:gap-3 min-w-[540px] h-44 pt-6 px-1">
+                    ${stats.map(s => {
+                        const heightPct = Math.max(14, Math.round((s.avg / maxAvg) * 100));
+                        const isSelected = state.filters.district === s.district;
+                        const barColor = isSelected ? 'bg-blue-600 hover:bg-blue-700' : 'bg-slate-300 hover:bg-blue-400';
+                        return `
+                        <button type="button" data-chart-district="${escapeHtml(s.district)}" class="chart-bar-btn flex-1 flex flex-col items-center justify-end h-full group focus:outline-none">
+                            <span class="text-[11px] font-bold ${isSelected ? 'text-blue-700' : 'text-slate-600'} mb-1">${s.avg}</span>
+                            <div class="w-full max-w-[36px] rounded-t-lg transition-all duration-300 ${barColor}" style="height: ${heightPct}%"></div>
+                            <span class="text-[11px] font-medium mt-2 ${isSelected ? 'text-blue-700 font-bold' : 'text-slate-500 group-hover:text-slate-900'}">${escapeHtml(s.district.replace('區', ''))}</span>
+                        </button>`;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        /* =========================================================
+           7. 物件詳情與房貸試算器邏輯
+        ========================================================== */
+        function openPropertyDetail(propId) {
+            const prop = PROPERTY_DATASET.find(p => p.id === propId);
+            if (!prop) return;
+            state.activeProperty = prop;
+
+            const badge = document.getElementById('modalPropTypeBadge');
+            badge.textContent = prop.type === '大樓' ? '🏢 大樓' : '🏡 平房';
+            badge.className = prop.type === '大樓'
+                ? 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200'
+                : 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200';
+
+            document.getElementById('modalPropTitle').textContent = prop.title;
+            document.getElementById('modalPropTotal').textContent = `${prop.totalPrice.toLocaleString()} 萬`;
+            document.getElementById('modalPropUnit').textContent = `${prop.unitPrice} 萬/坪`;
+            document.getElementById('modalPropArea').textContent = `${prop.area} 坪`;
+
+            document.getElementById('modalPropSpecs').innerHTML = `
+                <div class="p-2.5 rounded-xl bg-slate-50"><span class="text-xs text-slate-400 block">行政區 / 生活圈</span><strong class="text-slate-800">${escapeHtml(prop.district)}・${escapeHtml(prop.zone)}</strong></div>
+                <div class="p-2.5 rounded-xl bg-slate-50"><span class="text-xs text-slate-400 block">格局</span><strong class="text-slate-800">${escapeHtml(prop.layout)}</strong></div>
+                <div class="p-2.5 rounded-xl bg-slate-50"><span class="text-xs text-slate-400 block">樓層</span><strong class="text-slate-800">${escapeHtml(prop.floor)}</strong></div>
+                <div class="p-2.5 rounded-xl bg-slate-50"><span class="text-xs text-slate-400 block">屋齡</span><strong class="text-slate-800">${prop.age} 年</strong></div>
+                <div class="p-2.5 rounded-xl bg-slate-50"><span class="text-xs text-slate-400 block">車位</span><strong class="text-slate-800">${escapeHtml(prop.parking)}</strong></div>
+                <div class="p-2.5 rounded-xl bg-slate-50"><span class="text-xs text-slate-400 block">實登參考年月</span><strong class="text-slate-800">${escapeHtml(prop.date)}</strong></div>
+            `;
+
+            // 依大樓/平房調整預設貸款成數
+            document.getElementById('calcLoanRatio').value = prop.type === '平房' ? 70 : 80;
+            recalculateMortgage();
+            document.getElementById('propertyDetailModal').classList.remove('hidden');
+        }
+
+        function recalculateMortgage() {
+            if (!state.activeProperty) return;
+            const totalWan = state.activeProperty.totalPrice;
+            const ratio = Math.min(85, Math.max(10, Number(document.getElementById('calcLoanRatio').value) || 80));
+            const years = Number(document.getElementById('calcYears').value) || 30;
+            const annualRate = Math.max(0.1, Number(document.getElementById('calcRate').value) || 2.18);
+
+            const loanWan = Math.round(totalWan * (ratio / 100));
+            const downWan = totalWan - loanWan;
+
+            const principal = loanWan * 10000;
+            const monthlyRate = (annualRate / 100) / 12;
+            const months = years * 12;
+            const monthlyPayment = Math.round(
+                principal * (monthlyRate * Math.pow(1 + monthlyRate, months)) / (Math.pow(1 + monthlyRate, months) - 1)
+            );
+
+            document.getElementById('calcDownPayment').textContent = downWan.toLocaleString();
+            document.getElementById('calcLoanAmount').textContent = loanWan.toLocaleString();
+            document.getElementById('calcMonthlyPay').textContent = isFinite(monthlyPayment) ? monthlyPayment.toLocaleString() : '--';
+        }
+
+        /* =========================================================
+           8. 個人看屋專案管理 UI 與操作邏輯
+        ========================================================== */
+        function updateProjectBadges() {
+            const count = state.projects.length;
+            document.getElementById('navProjectCount').textContent = count;
+            document.getElementById('mobileProjectCount').textContent = count;
+        }
+
+        function renderProjectsView() {
+            const listContainer = document.getElementById('projectListContainer');
+            const detailContainer = document.getElementById('projectDetailContainer');
+
+            if (state.projects.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">
+                        尚未建立任何看屋專案
+                    </div>
+                `;
+                detailContainer.innerHTML = `
+                    <div class="py-12 text-center space-y-3">
+                        <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto text-2xl">📋</div>
+                        <h3 class="text-base font-bold text-slate-900">開始您的第一個大桃園看屋專案</h3>
+                        <p class="text-sm text-slate-500 max-w-md mx-auto">建立專案後，您可以從「行情查詢」將心儀的大樓或平房加入清單、記錄看屋評分，並請 AI 幫您做綜合評比。</p>
+                        <button type="button" id="emptyCreateProjBtn" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">
+                            + 立即建立專案
+                        </button>
+                    </div>
+                `;
+                document.getElementById('emptyCreateProjBtn')?.addEventListener('click', () => openProjectFormModal());
+                return;
+            }
+
+            // 渲染左側專案列表
+            listContainer.innerHTML = state.projects.map(proj => {
+                const isActive = proj.id === state.selectedProjectId;
+                const itemCount = (proj.items || []).length;
+                return `
+                <button type="button" data-select-project="${escapeHtml(proj.id)}" class="select-project-btn w-full text-left p-4 rounded-2xl border transition-all ${isActive ? 'bg-blue-50/80 border-blue-400 shadow-sm' : 'bg-white border-slate-200/80 hover:border-slate-300'}">
+                    <div class="flex items-center justify-between gap-2">
+                        <h4 class="font-bold text-sm ${isActive ? 'text-blue-900' : 'text-slate-900'} truncate">${escapeHtml(proj.name)}</h4>
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${isActive ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'} shrink-0">${itemCount} 筆物件</span>
+                    </div>
+                    <div class="flex items-center gap-2 mt-2 text-xs text-slate-500">
+                        <span>預算 ${Number(proj.budget).toLocaleString()} 萬</span>
+                        <span>•</span>
+                        <span>${escapeHtml(proj.targetDistrict || '大桃園全區')}</span>
+                        <span>•</span>
+                        <span>${escapeHtml(proj.preferredType || '不拘')}</span>
+                    </div>
+                </button>`;
+            }).join('');
+
+            // 渲染右側選中專案詳情
+            const activeProj = state.projects.find(p => p.id === state.selectedProjectId) || state.projects[0];
+            state.selectedProjectId = activeProj.id;
+            const savedItems = activeProj.items || [];
+
+            detailContainer.innerHTML = `
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b border-slate-100">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h3 class="text-lg sm:text-xl font-bold text-slate-900">${escapeHtml(activeProj.name)}</h3>
+                            <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold">${escapeHtml(activeProj.targetDistrict || '大桃園全區')}</span>
+                            <span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold">偏好：${escapeHtml(activeProj.preferredType || '不拘')}</span>
+                        </div>
+                        <p class="text-sm text-slate-600 mt-2">目標預算上限：<strong class="text-slate-900">${Number(activeProj.budget).toLocaleString()} 萬元</strong></p>
+                        ${activeProj.notes ? `<p class="text-xs text-slate-500 mt-1.5 bg-slate-50 p-3 rounded-xl border border-slate-100">${escapeHtml(activeProj.notes)}</p>` : ''}
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <button type="button" id="aiCompareProjectBtn" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-semibold shadow-sm">
+                            ✨ AI 綜合評比
+                        </button>
+                        <button type="button" id="editCurrentProjectBtn" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">
+                            編輯
+                        </button>
+                        <button type="button" id="deleteCurrentProjectBtn" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">
+                            刪除
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mt-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <h4 class="text-sm font-bold text-slate-800">專案收藏與看屋評估清單 (${savedItems.length})</h4>
+                        <button type="button" id="goExploreToAddBtn" class="text-xs font-semibold text-blue-600 hover:text-blue-800">+ 前往行情頁加入物件</button>
+                    </div>
+                    ${savedItems.length === 0 ? `
+                        <div class="p-8 rounded-2xl border border-dashed border-slate-200 text-center text-sm text-slate-500">
+                            此專案目前尚未加入任何物件。請至「行情查詢」挑選感興趣的大樓或平房加入評估！
+                        </div>
+                    ` : `
+                        <div class="space-y-3">
+                            ${savedItems.map(item => {
+                                const prop = PROPERTY_DATASET.find(p => p.id === item.propertyId);
+                                if (!prop) return '';
+                                const overBudget = prop.totalPrice > Number(activeProj.budget);
+                                const statuses = ['待看屋', '已預約', '已看屋', '出價中', '已淘汰'];
+                                return `
+                                <div class="p-4 rounded-2xl border border-slate-200/80 bg-slate-50/40 space-y-3">
+                                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                        <div>
+                                            <div class="flex flex-wrap items-center gap-1.5">
+                                                <span class="text-xs font-bold ${prop.type === '大樓' ? 'text-indigo-700' : 'text-amber-700'}">${prop.type === '大樓' ? '🏢' : '🏡'} ${escapeHtml(prop.type)}</span>
+                                                <strong class="text-sm text-slate-900">${escapeHtml(prop.title)}</strong>
+                                                ${overBudget ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold">超出預算</span>` : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">符合預算</span>`}
+                                            </div>
+                                            <p class="text-xs text-slate-500 mt-1">${escapeHtml(prop.district)}・${escapeHtml(prop.zone)} ｜ 總價 <strong class="text-slate-800">${prop.totalPrice.toLocaleString()} 萬</strong>（${prop.unitPrice} 萬/坪・${prop.area} 坪）</p>
+                                        </div>
+                                        <div class="flex items-center gap-2">
+                                            <select data-item-prop-id="${prop.id}" class="item-status-select px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 outline-none focus:ring-2 focus:ring-blue-500">
+                                                ${statuses.map(st => `<option value="${st}" ${item.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+                                            </select>
+                                            <button type="button" data-remove-prop-id="${prop.id}" class="remove-item-btn p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="從專案移除">✕</button>
+                                        </div>
+                                    </div>
+
+                                    <!-- 評分與看屋筆記 -->
+                                    <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+                                        <div class="flex items-center gap-1 shrink-0" aria-label="評分">
+                                            ${[1, 2, 3, 4, 5].map(star => `
+                                                <button type="button" data-rate-prop-id="${prop.id}" data-rate-val="${star}" class="item-rate-btn text-base leading-none transition-transform hover:scale-110 ${star <= (item.rating || 0) ? 'text-amber-400' : 'text-slate-300'}">★</button>
+                                            `).join('')}
+                                        </div>
+                                        <input type="text" data-note-prop-id="${prop.id}" value="${escapeHtml(item.note || '')}" placeholder="輸入看屋筆記（例：採光、管理費、漏水檢查、車位大小）..." class="item-note-input flex-1 w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 focus:ring-2 focus:ring-blue-500 outline-none">
+                                    </div>
+                                </div>`;
+                            }).join('')}
+                        </div>
+                    `}
+                </div>
+            `;
+
+            // 綁定專案內互動事件
+            document.getElementById('goExploreToAddBtn')?.addEventListener('click', () => switchTab('explorer'));
+            document.getElementById('editCurrentProjectBtn')?.addEventListener('click', () => openProjectFormModal(activeProj));
+            document.getElementById('deleteCurrentProjectBtn')?.addEventListener('click', () => {
+                showConfirmModal('刪除看屋專案', `確定要刪除「${activeProj.name}」及其中所有看屋評估筆記嗎？此操作無法復原。`, () => {
+                    deleteProjectFromStore(activeProj.id);
+                });
+            });
+            document.getElementById('aiCompareProjectBtn')?.addEventListener('click', () => {
+                if (savedItems.length === 0) {
+                    showToast('請先加入至少 1 筆物件再進行 AI 評比', 'warning');
+                    return;
+                }
+                const summaryLines = savedItems.map((it, idx) => {
+                    const p = PROPERTY_DATASET.find(x => x.id === it.propertyId);
+                    if (!p) return '';
+                    return `${idx + 1}. [${p.type}] ${p.title}（${p.district}${p.zone}）：總價 ${p.totalPrice} 萬、單價 ${p.unitPrice} 萬/坪、${p.area} 坪、屋齡 ${p.age} 年、狀態「${it.status}」、個人評分 ${it.rating}/5、筆記「${it.note || '無'}」`;
+                }).join('\n');
+
+                const prompt = `我正在執行看屋專案「${activeProj.name}」，目標預算上限 ${activeProj.budget} 萬，鎖定區域「${activeProj.targetDistrict}」，偏好類型「${activeProj.preferredType}」，核心需求：「${activeProj.notes || '未填寫'}」。\n以下是我的候選物件清單：\n${summaryLines}\n\n請針對這份清單提供：\n1. 各物件與我預算及需求的契合度排名\n2. 大樓與平房在持有成本、貸款與轉手性的比較提醒\n3. 實際現場看屋與議價的具體下一步建議`;
+                openAiAnalysisModal(`AI 專案評比：${activeProj.name}`, prompt);
+            });
+        }
+
+        function openProjectFormModal(existingProj = null) {
+            const modal = document.getElementById('projectFormModal');
+            document.getElementById('projectModalTitle').textContent = existingProj ? '編輯看屋專案' : '建立新看屋專案';
+            document.getElementById('editProjectId').value = existingProj ? existingProj.id : '';
+            document.getElementById('projectNameInput').value = existingProj ? existingProj.name : '';
+            document.getElementById('projectBudgetInput').value = existingProj ? existingProj.budget : 1500;
+            document.getElementById('projectTypeInput').value = existingProj ? (existingProj.preferredType || '不拘') : '不拘';
+            document.getElementById('projectDistrictInput').value = existingProj ? (existingProj.targetDistrict || '大桃園全區') : '大桃園全區';
+            document.getElementById('projectNotesInput').value = existingProj ? (existingProj.notes || '') : '';
+            modal.classList.remove('hidden');
+        }
+
+        function openAddToProjectPicker(propId) {
+            const prop = PROPERTY_DATASET.find(p => p.id === propId);
+            if (!prop) return;
+            state.pickerTargetPropertyId = propId;
+            document.getElementById('addTargetPropName').textContent = prop.title;
+
+            const listEl = document.getElementById('addProjectPickerList');
+            if (state.projects.length === 0) {
+                listEl.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">您尚未建立任何專案，請點選左下角立即建立。</p>`;
+            } else {
+                listEl.innerHTML = state.projects.map(proj => {
+                    const alreadyIn = (proj.items || []).some(it => it.propertyId === propId);
+                    return `
+                    <button type="button" data-pick-project="${escapeHtml(proj.id)}" ${alreadyIn ? 'disabled' : ''} class="pick-project-btn w-full flex items-center justify-between p-3 rounded-xl border text-left transition-all ${alreadyIn ? 'bg-slate-50 border-slate-200 opacity-60 cursor-not-allowed' : 'bg-white border-slate-200 hover:border-blue-400 hover:bg-blue-50/50'}">
+                        <div>
+                            <p class="text-sm font-bold text-slate-800">${escapeHtml(proj.name)}</p>
+                            <p class="text-[11px] text-slate-500">預算 ${Number(proj.budget).toLocaleString()} 萬・目前 ${(proj.items || []).length} 筆</p>
+                        </div>
+                        <span class="text-xs font-semibold ${alreadyIn ? 'text-emerald-600' : 'text-blue-600'}">${alreadyIn ? '已加入' : '+ 加入'}</span>
+                    </button>`;
+                }).join('');
+            }
+            document.getElementById('addToProjectModal').classList.remove('hidden');
+        }
+
+        /* =========================================================
+           9. 分頁切換與全域事件綁定
+        ========================================================== */
+        function switchTab(tabName) {
+            state.activeTab = tabName;
+            ['explorer', 'projects', 'ai-advisor'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tabName);
+            });
+
+            document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+                const isTarget = btn.dataset.tab === tabName;
+                const isMobile = btn.parentElement.classList.contains('md:hidden');
+                if (isMobile) {
+                    btn.className = `nav-tab-btn flex-1 py-2 px-2 rounded-xl text-xs font-semibold text-center transition-all flex items-center justify-center gap-1 ${isTarget ? 'bg-blue-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600'}`;
+                } else {
+                    btn.className = `nav-tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-1.5 ${isTarget ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`;
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function bindEvents() {
+            // 初始化行政區下拉選單
+            const districtSelect = document.getElementById('districtSelect');
+            const projectDistrictInput = document.getElementById('projectDistrictInput');
+            TAOYUAN_DISTRICTS.forEach(d => {
+                districtSelect.insertAdjacentHTML('beforeend', `<option value="${d}">${d}</option>`);
+                projectDistrictInput.insertAdjacentHTML('beforeend', `<option value="${d}">${d}</option>`);
+            });
+
+            // 導覽分頁切換
+            document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+            });
+            document.getElementById('brandHomeBtn').addEventListener('click', () => switchTab('explorer'));
+
+            // 篩選條件事件
+            document.getElementById('searchInput').addEventListener('input', (e) => {
+                state.filters.keyword = e.target.value;
+                renderExplorer();
+            });
+            districtSelect.addEventListener('change', (e) => {
+                state.filters.district = e.target.value;
+                renderExplorer();
+            });
+            document.getElementById('maxPriceSelect').addEventListener('change', (e) => {
+                state.filters.maxPrice = Number(e.target.value);
+                renderExplorer();
+            });
+            document.getElementById('sortSelect').addEventListener('change', (e) => {
+                state.filters.sortBy = e.target.value;
+                renderExplorer();
+            });
+
+            // 物件類型切換 (全部 / 大樓 / 平房)
+            document.querySelectorAll('.type-filter-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.filters.type = btn.dataset.type;
+                    document.querySelectorAll('.type-filter-btn').forEach(b => {
+                        const active = b.dataset.type === state.filters.type;
+                        b.className = `type-filter-btn py-1.5 rounded-lg text-xs font-semibold transition-all ${active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`;
+                    });
+                    renderExplorer();
+                });
+            });
+
+            // 重設篩選
+            const resetFilters = () => {
+                state.filters = { keyword: '', district: 'all', type: 'all', maxPrice: 99999, sortBy: 'date-desc' };
+                document.getElementById('searchInput').value = '';
+                districtSelect.value = 'all';
+                document.getElementById('maxPriceSelect').value = '99999';
+                document.getElementById('sortSelect').value = 'date-desc';
+                document.querySelectorAll('.type-filter-btn').forEach(b => {
+                    const active = b.dataset.type === 'all';
+                    b.className = `type-filter-btn py-1.5 rounded-lg text-xs font-semibold transition-all ${active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`;
+                });
+                renderExplorer();
+            };
+            document.getElementById('resetFilterBtn').addEventListener('click', resetFilters);
+            document.getElementById('emptyResetBtn').addEventListener('click', resetFilters);
+
+            // 長條圖點擊連動篩選行政區
+            document.getElementById('districtChartContainer').addEventListener('click', (e) => {
+                const btn = e.target.closest('.chart-bar-btn');
+                if (!btn) return;
+                const clickedDist = btn.dataset.chartDistrict;
+                state.filters.district = state.filters.district === clickedDist ? 'all' : clickedDist;
+                districtSelect.value = state.filters.district;
+                renderExplorer();
+            });
+
+            // 物件卡片按鈕事件委派
+            document.getElementById('propertyGrid').addEventListener('click', (e) => {
+                const btn = e.target.closest('.prop-action-btn');
+                if (!btn) return;
+                const { action, id } = btn.dataset;
+                const prop = PROPERTY_DATASET.find(p => p.id === id);
+                if (!prop) return;
+
+                if (action === 'detail') {
+                    openPropertyDetail(id);
+                } else if (action === 'add-project') {
+                    openAddToProjectPicker(id);
+                } else if (action === 'ai-check') {
+                    const prompt = `請幫我針對以下大桃園物件進行單一物件行情健檢與看屋建議：\n- 物件名稱：${prop.title}\n- 類型：${prop.type}\n- 區域：${prop.district} ${prop.zone}\n- 參考總價：${prop.totalPrice} 萬元（單價 ${prop.unitPrice} 萬/坪）\n- 坪數與格局：${prop.area} 坪 / ${prop.layout} / 屋齡 ${prop.age} 年 / ${prop.floor}\n- 車位：${prop.parking}\n- 特色：${prop.tags.join('、')}\n\n請分析：1. 單價與區域行情合理性 2. 針對「${prop.type}」產品的優缺點 3. 現場看屋必查清單與議價切入點。`;
+                    openAiAnalysisModal(`AI 物件健檢：${prop.title}`, prompt);
+                }
+            });
+
+            // 一鍵 AI 解析目前篩選條件
+            document.getElementById('aiAnalyzeFilterBtn').addEventListener('click', () => {
+                const list = getFilteredProperties();
+                const distLabel = state.filters.district === 'all' ? '大桃園全區' : state.filters.district;
+                const typeLabel = state.filters.type === 'all' ? '大樓與平房' : state.filters.type;
+                const avgUnit = list.length ? (list.reduce((s, i) => s + i.unitPrice, 0) / list.length).toFixed(1) : '無';
+                const sampleText = list.slice(0, 6).map(p => `${p.title}(${p.type}, ${p.totalPrice}萬, ${p.unitPrice}萬/坪)`).join('；');
+
+                const prompt = `請分析目前使用者篩選的大桃園房價行情：\n- 查詢區域：${distLabel}\n- 物件類型：${typeLabel}\n- 符合筆數：${list.length} 筆，平均單價約 ${avgUnit} 萬/坪\n- 代表性物件：${sampleText || '目前篩選條件下無直接符合資料'}\n\n請提供：\n1. 該區域與產品類型（「大樓」或「平房」）的市場趨勢與價格帶解析\n2. 區域生活機能、交通建設與潛在風險\n3. 給首購或換屋族的實戰購屋策略。`;
+                openAiAnalysisModal(`AI 行情解析：${distLabel}（${typeLabel}）`, prompt);
+            });
+
+            // 詳情 Modal 內互動 (房貸即時試算、AI 健檢、加入專案)
+            ['calcLoanRatio', 'calcYears', 'calcRate'].forEach(id => {
+                document.getElementById(id).addEventListener('input', recalculateMortgage);
+                document.getElementById(id).addEventListener('change', recalculateMortgage);
+            });
+            document.getElementById('modalAiCheckBtn').addEventListener('click', () => {
+                if (!state.activeProperty) return;
+                document.getElementById('propertyDetailModal').classList.add('hidden');
+                const prop = state.activeProperty;
+                const prompt = `請幫我針對「${prop.title}」（${prop.district}${prop.zone}，${prop.type}，總價 ${prop.totalPrice} 萬，單價 ${prop.unitPrice} 萬/坪，${prop.area} 坪，屋齡 ${prop.age} 年）進行深度行情健檢與看屋注意事項分析。`;
+                openAiAnalysisModal(`AI 物件健檢：${prop.title}`, prompt);
+            });
+            document.getElementById('modalAddToProjectBtn').addEventListener('click', () => {
+                if (!state.activeProperty) return;
+                document.getElementById('propertyDetailModal').classList.add('hidden');
+                openAddToProjectPicker(state.activeProperty.id);
+            });
+
+            // 建立 / 編輯專案表單送出
+            document.getElementById('openCreateProjectBtn').addEventListener('click', () => openProjectFormModal());
+            document.getElementById('projectForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const editId = document.getElementById('editProjectId').value;
+                const name = document.getElementById('projectNameInput').value.trim();
+                const budget = Number(document.getElementById('projectBudgetInput').value);
+                const preferredType = document.getElementById('projectTypeInput').value;
+                const targetDistrict = document.getElementById('projectDistrictInput').value;
+                const notes = document.getElementById('projectNotesInput').value.trim();
+
+                if (!name || isNaN(budget) || budget < 100) {
+                    showToast('請輸入有效的專案名稱與預算（至少 100 萬）', 'warning');
+                    return;
+                }
+
+                const existing = editId ? state.projects.find(p => p.id === editId) : null;
+                const projectPayload = {
+                    id: existing ? existing.id : 'proj-' + Date.now(),
+                    name,
+                    budget,
+                    preferredType,
+                    targetDistrict,
+                    notes,
+                    items: existing ? (existing.items || []) : [],
+                    createdAt: existing ? existing.createdAt : Date.now()
+                };
+
+                const ok = await saveProjectToStore(projectPayload);
+                if (ok) {
+                    state.selectedProjectId = projectPayload.id;
+                    document.getElementById('projectFormModal').classList.add('hidden');
+                    showToast(existing ? '專案已更新並同步' : '已建立新看屋專案', 'success');
+                }
+            });
+
+            // 專案列表點選與專案內部收藏修改 (事件委派)
+            document.getElementById('projectListContainer').addEventListener('click', (e) => {
+                const btn = e.target.closest('.select-project-btn');
+                if (!btn) return;
+                state.selectedProjectId = btn.dataset.selectProject;
+                renderProjectsView();
+            });
+
+            document.getElementById('projectDetailContainer').addEventListener('change', async (e) => {
+                const activeProj = state.projects.find(p => p.id === state.selectedProjectId);
+                if (!activeProj) return;
+
+                if (e.target.classList.contains('item-status-select')) {
+                    const propId = e.target.dataset.itemPropId;
+                    const updatedItems = (activeProj.items || []).map(it =>
+                        it.propertyId === propId ? { ...it, status: e.target.value } : it
+                    );
+                    await saveProjectToStore({ ...activeProj, items: updatedItems });
+                    showToast('已更新看屋進度', 'success');
+                } else if (e.target.classList.contains('item-note-input')) {
+                    const propId = e.target.dataset.notePropId;
+                    const updatedItems = (activeProj.items || []).map(it =>
+                        it.propertyId === propId ? { ...it, note: e.target.value.trim() } : it
+                    );
+                    await saveProjectToStore({ ...activeProj, items: updatedItems });
+                    showToast('筆記已儲存', 'success');
+                }
+            });
+
+            document.getElementById('projectDetailContainer').addEventListener('click', async (e) => {
+                const activeProj = state.projects.find(p => p.id === state.selectedProjectId);
+                if (!activeProj) return;
+
+                const rateBtn = e.target.closest('.item-rate-btn');
+                if (rateBtn) {
+                    const propId = rateBtn.dataset.ratePropId;
+                    const rating = Number(rateBtn.dataset.rateVal);
+                    const updatedItems = (activeProj.items || []).map(it =>
+                        it.propertyId === propId ? { ...it, rating } : it
+                    );
+                    await saveProjectToStore({ ...activeProj, items: updatedItems });
+                    return;
+                }
+
+                const removeBtn = e.target.closest('.remove-item-btn');
+                if (removeBtn) {
+                    const propId = removeBtn.dataset.removePropId;
+                    const updatedItems = (activeProj.items || []).filter(it => it.propertyId !== propId);
+                    await saveProjectToStore({ ...activeProj, items: updatedItems });
+                    showToast('已從專案移除該物件', 'info');
+                }
+            });
+
+            // 加入專案選擇器事件
+            document.getElementById('addProjectPickerList').addEventListener('click', async (e) => {
+                const btn = e.target.closest('.pick-project-btn');
+                if (!btn || btn.disabled) return;
+                const projId = btn.dataset.pickProject;
+                const proj = state.projects.find(p => p.id === projId);
+                if (!proj || !state.pickerTargetPropertyId) return;
+
+                const newItem = {
+                    propertyId: state.pickerTargetPropertyId,
+                    status: '待看屋',
+                    rating: 0,
+                    note: '',
+                    addedAt: Date.now()
+                };
+                const updatedItems = [...(proj.items || []), newItem];
+                const ok = await saveProjectToStore({ ...proj, items: updatedItems });
+                if (ok) {
+                    document.getElementById('addToProjectModal').classList.add('hidden');
+                    showToast(`已加入專案「${proj.name}」`, 'success');
+                }
+            });
+
+            document.getElementById('quickCreateFromPickerBtn').addEventListener('click', () => {
+                document.getElementById('addToProjectModal').classList.add('hidden');
+                openProjectFormModal();
+            });
+
+            // AI 房市顧問分頁互動
+            const handleAdvisorAsk = async (question) => {
+                const q = question.trim();
+                if (!q) return;
+                const container = document.getElementById('aiConversationContainer');
+                const submitBtn = document.getElementById('aiAdvisorSubmitBtn');
+
+                // 若為初始提示文字則清空
+                if (container.children.length === 1 && container.firstElementChild.classList.contains('text-center')) {
+                    container.innerHTML = '';
+                }
+
+                const cardId = 'ai-card-' + Date.now();
+                container.insertAdjacentHTML('afterbegin', `
+                    <div id="${cardId}" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden animate-fade-in">
+                        <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between gap-2">
+                            <p class="text-sm font-bold text-slate-900">Q：${escapeHtml(q)}</p>
+                            <span class="text-[11px] text-slate-400 shrink-0">剛剛</span>
+                        </div>
+                        <div class="p-5 ai-prose text-sm">
+                            <div class="flex items-center gap-3 text-slate-500">
+                                <div class="w-4 h-4 border-2 border-blue-200 border-t-blue-600 rounded-full animate-spin"></div>
+                                <span>AI 房市顧問分析中...</span>
+                            </div>
+                        </div>
+                    </div>
+                `);
+
+                submitBtn.disabled = true;
+                submitBtn.classList.add('opacity-60');
+
+                try {
+                    const reply = await callGeminiApi(q);
+                    const cardBody = document.querySelector(`#${cardId} .ai-prose`);
+                    if (cardBody) cardBody.innerHTML = renderSafeMarkdown(reply);
+                } catch (err) {
+                    const cardBody = document.querySelector(`#${cardId} .ai-prose`);
+                    if (cardBody) {
+                        cardBody.innerHTML = `<p class="text-rose-600">連線至 AI 分析服務時發生錯誤，請稍後再試。</p>`;
+                    }
+                } finally {
+                    submitBtn.disabled = false;
+                    submitBtn.classList.remove('opacity-60');
+                }
+            };
+
+            document.getElementById('aiAdvisorForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const input = document.getElementById('aiAdvisorInput');
+                const q = input.value;
+                input.value = '';
+                handleAdvisorAsk(q);
+            });
+
+            document.querySelectorAll('.ai-preset-btn').forEach(btn => {
+                btn.addEventListener('click', () => handleAdvisorAsk(btn.dataset.prompt));
+            });
+
+            // 複製 AI 分析內容
+            document.getElementById('copyAiResultBtn').addEventListener('click', () => {
+                if (!state.lastAiRawText) {
+                    showToast('目前尚無可複製的分析內容', 'warning');
+                    return;
+                }
+                copyTextToClipboard(state.lastAiRawText);
+            });
+
+            // 雲端狀態 Modal
+            document.getElementById('syncStatusBtn').addEventListener('click', () => {
+                document.getElementById('syncInfoModal').classList.remove('hidden');
+            });
+
+            // 通用關閉 Modal 按鈕與背景點擊關閉
+            document.querySelectorAll('.close-modal-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.getElementById(btn.dataset.target)?.classList.add('hidden');
+                });
+            });
+            ['propertyDetailModal', 'projectFormModal', 'addToProjectModal', 'aiResultModal', 'syncInfoModal'].forEach(id => {
+                document.getElementById(id).addEventListener('click', (e) => {
+                    if (e.target.id === id) e.target.classList.add('hidden');
+                });
+            });
+        }
+
+        /* =========================================================
+           10. 應用程式啟動入口 (Bootstrap)
+        ========================================================== */
+        window.addEventListener('DOMContentLoaded', () => {
+            bindEvents();
+            renderExplorer();
+            initCloudSync();
+        });
+    </script>
+</body>
+</html>
